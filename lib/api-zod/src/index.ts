@@ -1,2 +1,22 @@
 export * from "./generated/api";
-export * from "./generated/types";
+export type {
+  Budget,
+  BudgetWithProgress,
+  Category,
+  CategoryAmount,
+  DashboardSummary,
+  DashboardSummaryTopCategory,
+  GetCategoryBreakdownParams,
+  GetMonthlyTrendParams,
+  GetRecentActivityParams,
+  GetSummaryParams,
+  HealthStatus,
+  ListBudgetsParams,
+  ListTransactionsParams,
+  ListTransactionsType,
+  MonthlyTrendPoint,
+  Transaction,
+  TransactionType,
+  UpdateProfileBody,
+  UserProfile,
+} from "./generated/types";

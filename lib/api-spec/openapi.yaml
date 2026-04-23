@@ -3,20 +3,22 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FinTrack API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: profile
+  - name: transactions
+  - name: budgets
+  - name: analytics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +26,384 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [profile]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateMe
+      tags: [profile]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions for current user
+      parameters:
+        - in: query
+          name: month
+          required: false
+          schema: { type: string, description: "YYYY-MM format" }
+        - in: query
+          name: type
+          required: false
+          schema: { type: string, enum: [income, expense] }
+        - in: query
+          name: category
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}:
+    patch:
+      operationId: updateTransaction
+      tags: [transactions]
+      summary: Update a transaction
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTransactionBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+    delete:
+      operationId: deleteTransaction
+      tags: [transactions]
+      summary: Delete a transaction
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /budgets:
+    get:
+      operationId: listBudgets
+      tags: [budgets]
+      summary: List budgets for current month with spending progress
+      parameters:
+        - in: query
+          name: month
+          required: false
+          schema: { type: string, description: "YYYY-MM format" }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BudgetWithProgress"
+    post:
+      operationId: upsertBudget
+      tags: [budgets]
+      summary: Create or update a category budget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertBudgetBody"
+      responses:
+        "200":
+          description: Upserted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+
+  /budgets/{id}:
+    delete:
+      operationId: deleteBudget
+      tags: [budgets]
+      summary: Delete a budget
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /analytics/summary:
+    get:
+      operationId: getSummary
+      tags: [analytics]
+      summary: Get dashboard summary for a month
+      parameters:
+        - in: query
+          name: month
+          required: false
+          schema: { type: string, description: "YYYY-MM format" }
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /analytics/category-breakdown:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [analytics]
+      summary: Spending grouped by category for a month
+      parameters:
+        - in: query
+          name: month
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryAmount"
+
+  /analytics/monthly-trend:
+    get:
+      operationId: getMonthlyTrend
+      tags: [analytics]
+      summary: Monthly income/expense trend for the last N months
+      parameters:
+        - in: query
+          name: months
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 24, default: 6 }
+      responses:
+        "200":
+          description: Trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTrendPoint"
+
+  /analytics/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [analytics]
+      summary: Most recent transactions
+      parameters:
+        - in: query
+          name: limit
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 8 }
+      responses:
+        "200":
+          description: Recent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [transactions]
+      summary: List available categories with icons
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    UserProfile:
+      type: object
+      required: [id, email, currency]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: string, nullable: true }
+        currency: { type: string, description: "ISO 4217 currency code, e.g. USD" }
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name: { type: string }
+        currency: { type: string }
+
+    TransactionType:
+      type: string
+      enum: [income, expense]
+
+    Transaction:
+      type: object
+      required: [id, amount, category, type, date]
+      properties:
+        id: { type: string }
+        amount: { type: number, description: "Positive number" }
+        category: { type: string }
+        type: { $ref: "#/components/schemas/TransactionType" }
+        date: { type: string, description: "ISO date YYYY-MM-DD" }
+        note: { type: string, nullable: true }
+
+    CreateTransactionBody:
+      type: object
+      required: [amount, category, type, date]
+      properties:
+        amount: { type: number, minimum: 0.01 }
+        category: { type: string, minLength: 1 }
+        type: { $ref: "#/components/schemas/TransactionType" }
+        date: { type: string }
+        note: { type: string, nullable: true }
+
+    UpdateTransactionBody:
+      type: object
+      properties:
+        amount: { type: number, minimum: 0.01 }
+        category: { type: string, minLength: 1 }
+        type: { $ref: "#/components/schemas/TransactionType" }
+        date: { type: string }
+        note: { type: string, nullable: true }
+
+    Budget:
+      type: object
+      required: [id, category, monthlyLimit]
+      properties:
+        id: { type: string }
+        category: { type: string }
+        monthlyLimit: { type: number }
+
+    BudgetWithProgress:
+      type: object
+      required: [id, category, monthlyLimit, spent, percent]
+      properties:
+        id: { type: string }
+        category: { type: string }
+        monthlyLimit: { type: number }
+        spent: { type: number }
+        percent: { type: number, description: "0-100+" }
+
+    UpsertBudgetBody:
+      type: object
+      required: [category, monthlyLimit]
+      properties:
+        category: { type: string, minLength: 1 }
+        monthlyLimit: { type: number, minimum: 0 }
+
+    Category:
+      type: object
+      required: [name, icon, kind]
+      properties:
+        name: { type: string }
+        icon: { type: string, description: "Lucide icon name" }
+        kind: { $ref: "#/components/schemas/TransactionType" }
+        color: { type: string, description: "CSS hex color" }
+
+    CategoryAmount:
+      type: object
+      required: [category, amount]
+      properties:
+        category: { type: string }
+        amount: { type: number }
+        color: { type: string, nullable: true }
+        icon: { type: string, nullable: true }
+
+    MonthlyTrendPoint:
+      type: object
+      required: [month, income, expense]
+      properties:
+        month: { type: string, description: "YYYY-MM" }
+        income: { type: number }
+        expense: { type: number }
+
+    DashboardSummary:
+      type: object
+      required: [month, income, expense, balance, transactionCount, topCategory]
+      properties:
+        month: { type: string }
+        income: { type: number }
+        expense: { type: number }
+        balance: { type: number }
+        transactionCount: { type: integer }
+        topCategory:
+          type: object
+          nullable: true
+          required: [category, amount]
+          properties:
+            category: { type: string }
+            amount: { type: number }
+        savingsRate: { type: number, description: "0-1" }
